@@ -1,0 +1,45 @@
+name: Deploy Ecology World ZIP to Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Ecology-World-v*-GitHub.zip'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: ecology-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack latest release
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$(find . -maxdepth 1 -type f -name 'Ecology-World-v*-GitHub.zip' -printf '%f\n' | sort -V | tail -n 1)"
+          test -n "$archive"
+          mkdir -p _site
+          unzip -q "$archive" -d _site
+          test -f _site/index.html
+          test -f _site/sw.js
+          test -f _site/manifest.webmanifest
+          test -f _site/home-button.js
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
